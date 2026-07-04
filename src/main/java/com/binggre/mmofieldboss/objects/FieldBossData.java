@@ -195,6 +195,35 @@ public class FieldBossData {
         }
     }
 
+    // pos 영역 안에 남아있는 이 필드보스 몹(추적이 끊긴 유령 보스 포함)만 제거한다.
+    // 현재 추적 중인 spawnedBoss 는 전투 중일 수 있으므로 건드리지 않는다.
+    public void clearBossMobsInArena() {
+        if (pos1 == null || pos2 == null || pos1.getWorld() == null) {
+            return;
+        }
+        for (Entity entity : pos1.getWorld().getEntities()) {
+            if (entity instanceof Player || entity == spawnedBoss) {
+                continue;
+            }
+            if (isInArena(entity.getLocation()) && isThisBossMob(entity)) {
+                entity.remove();
+            }
+        }
+    }
+
+    private boolean isThisBossMob(Entity entity) {
+        Object idObj = metadataManager.getEntity(entity, BossKey.ID);
+        if (idObj instanceof Integer id && id == fieldBoss.getId()) {
+            return true;
+        }
+        if (!mythicMobAPI.isMythicMob(entity)) {
+            return false;
+        }
+        ActiveMob activeMob = mythicMobAPI.getMythicMobInstance(entity);
+        return activeMob != null && activeMob.getType() != null
+                && fieldBoss.getMythicMob().equals(activeMob.getType().getInternalName());
+    }
+
     public void warnSoon() {
         if (session == null || !session.isOpening() || session.isWarned()) {
             return;
@@ -304,6 +333,7 @@ public class FieldBossData {
     }
 
     public void spawn() throws InvalidMobTypeException {
+        clearBossMobsInArena();
         Entity entity = mythicMobAPI.spawnMythicMob(fieldBoss.getMythicMob(), spawnLocation);
 
         metadataManager.setEntity(entity, BossKey.ID, fieldBoss.getId());

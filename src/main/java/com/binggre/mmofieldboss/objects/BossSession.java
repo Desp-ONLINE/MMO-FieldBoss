@@ -75,6 +75,11 @@ public class BossSession {
         joinBoss.setNowJoinedId(data.getFieldBoss().getId());
 
         player.teleport(dest);
+
+        // 입장 시마다 pos 영역에 남아있는 필드보스 몹(유령 보스) 제거.
+        // 텔레포트로 청크가 뒤늦게 로드되며 나타나는 경우가 있어 1초 뒤 한 번 더 청소한다.
+        data.clearBossMobsInArena();
+        Bukkit.getScheduler().runTaskLater(MMOFieldBoss.getPlugin(), data::clearBossMobsInArena, 20L);
         return true;
     }
 
