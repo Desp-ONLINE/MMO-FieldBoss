@@ -345,10 +345,16 @@ public class FieldBossData {
         mythicMobInstance.setDespawnMode(DespawnMode.NEVER);
         fieldBossRepository.update(fieldBoss, "lastSpawnedBossUUID", lastSpawnedBossUUID);
 
+        // 세션 참가자(입장 명령 사용자)와 아레나 안에 실제로 있는 플레이어 중 큰 값으로 스케일링.
+        // 강제스폰처럼 세션 없이 스폰되는 경우에도 현장 인원 기준으로 뻥튀기가 적용된다.
+        int sessionCount = session != null ? session.getParticipants().size() : 0;
+        int arenaCount = countPlayersInArena();
+        int participantCount = Math.max(sessionCount, arenaCount);
         java.util.logging.Logger log = MMOFieldBoss.getPlugin().getLogger();
-        log.info("[spawn] mythic=" + fieldBoss.getMythicMob() + " session=" + (session != null) + " participants=" + (session != null ? session.getParticipants().size() : -1));
+        log.info("[spawn] mythic=" + fieldBoss.getMythicMob()
+                + " 세션참가자=" + sessionCount + " 아레나인원=" + arenaCount + " 적용인원=" + participantCount);
+        applyScaling(mythicMobInstance, participantCount);
         if (session != null) {
-            applyScaling(mythicMobInstance, session.getParticipants().size());
             session.onSpawned();
         }
 
@@ -359,58 +365,79 @@ public class FieldBossData {
         Bukkit.getPluginManager().callEvent(event);
     }
 
+    public int countPlayersInArena() {
+        if (pos1 == null || pos2 == null || pos1.getWorld() == null) {
+            return 0;
+        }
+        int count = 0;
+        for (Player player : pos1.getWorld().getPlayers()) {
+            if (isInArena(player.getLocation())) {
+                count++;
+            }
+        }
+        return count;
+    }
+
     private void applyScaling(ActiveMob activeMob, int participantCount) {
         java.util.logging.Logger log = MMOFieldBoss.getPlugin().getLogger();
-        log.info("[applyScaling] called participantCount=" + participantCount);
 
         int n = Math.max(1, participantCount);
         if (n <= 1) {
-            log.info("[applyScaling] n<=1, skipping. n=" + n);
-            return;
-        }
-        if (!(spawnedBoss instanceof LivingEntity living)) {
-            log.info("[applyScaling] spawnedBoss is not LivingEntity. type=" + (spawnedBoss == null ? "null" : spawnedBoss.getClass().getName()));
-            return;
-        }
-        if (living.isDead()) {
-            log.info("[applyScaling] living is already dead, skipping");
+            log.info("[applyScaling] 참가자 " + n + "명 → 스케일링 없음 (2명부터 적용)");
             return;
         }
         FieldBossConfig cfg = MMOFieldBoss.getPlugin().getFieldBossConfig();
         double hpMultiplier = 1.0 + cfg.getHpScaleBase() * (n - 1);
         double dmgMultiplier = 1.0 + cfg.getDamageScaleBase() * (n - 1);
-        log.info("[applyScaling] hpMultiplier=" + hpMultiplier + " dmgMultiplier=" + dmgMultiplier);
 
-        double baseHealth = living.getMaxHealth();
-        double totalHealth = baseHealth * hpMultiplier;
-        log.info("[applyScaling] BEFORE setMaxHealth: baseHealth=" + baseHealth + " target totalHealth=" + totalHealth);
+        // 미틱몹 스폰 파이프라인(Health 속성/onSpawn 스킬)이 같은 틱에 체력을 다시 세팅할 수 있으므로
+        // 1틱 뒤에 적용하고, 1초 뒤 되돌려졌는지 확인해 재적용한다.
+        Bukkit.getScheduler().runTask(MMOFieldBoss.getPlugin(),
+                () -> scaleBoss(hpMultiplier, dmgMultiplier, n, true));
+    }
 
-        living.setMaxHealth(totalHealth);
-        living.setHealth(totalHealth);
+    private void scaleBoss(double hpMultiplier, double dmgMultiplier, int participantCount, boolean scheduleRecheck) {
+        java.util.logging.Logger log = MMOFieldBoss.getPlugin().getLogger();
+        if (!(spawnedBoss instanceof LivingEntity living) || living.isDead()) {
+            log.info("[applyScaling] 보스가 없거나 이미 죽어 스케일링을 건너뜀");
+            return;
+        }
+        AttributeInstance maxHealthAttr = living.getAttribute(Attribute.GENERIC_MAX_HEALTH);
+        if (maxHealthAttr == null) {
+            log.warning("[applyScaling] MAX_HEALTH 속성이 없어 스케일링 불가");
+            return;
+        }
+        double baseHealth = maxHealthAttr.getBaseValue();
+        double targetHealth = baseHealth * hpMultiplier;
+        maxHealthAttr.setBaseValue(targetHealth);
 
-        log.info("[applyScaling] AFTER setMaxHealth: maxHealth=" + living.getMaxHealth() + " health=" + living.getHealth());
+        // 서버 속성 상한(spigot.yml settings.attribute.maxHealth.max, 기본 2048)에 걸리면
+        // 실제 최대체력이 target 보다 작게 클램프된다. setHealth 에 target 을 그대로 넣으면 예외가 나므로 반드시 상한으로 자른다.
+        double actualMax = living.getMaxHealth();
+        living.setHealth(Math.min(targetHealth, actualMax));
+        if (actualMax + 0.5 < targetHealth) {
+            log.warning("[applyScaling] 최대체력이 서버 상한에 걸려 " + targetHealth + " → " + actualMax
+                    + " 로 잘렸습니다. spigot.yml 의 settings.attribute.maxHealth.max 값을 올려주세요.");
+        }
+        log.info("[applyScaling] 참가자 " + participantCount + "명, 체력 " + baseHealth + " → " + living.getMaxHealth()
+                + " (x" + hpMultiplier + "), 공격력 x" + dmgMultiplier);
 
         AttributeInstance dmgAttr = living.getAttribute(Attribute.GENERIC_ATTACK_DAMAGE);
         if (dmgAttr != null) {
-            double oldDmg = dmgAttr.getBaseValue();
-            dmgAttr.setBaseValue(oldDmg * dmgMultiplier);
-            log.info("[applyScaling] damage: " + oldDmg + " -> " + dmgAttr.getBaseValue());
-        } else {
-            log.info("[applyScaling] dmgAttr is null");
+            dmgAttr.setBaseValue(dmgAttr.getBaseValue() * dmgMultiplier);
         }
 
+        if (!scheduleRecheck) {
+            return;
+        }
         Bukkit.getScheduler().runTaskLater(MMOFieldBoss.getPlugin(), () -> {
-            if (spawnedBoss instanceof LivingEntity l && !l.isDead()) {
-                log.info("[applyScaling +1t] maxHealth=" + l.getMaxHealth() + " health=" + l.getHealth());
-            } else {
-                log.info("[applyScaling +1t] boss gone/dead");
+            if (!(spawnedBoss instanceof LivingEntity l) || l.isDead()) {
+                return;
             }
-        }, 1L);
-        Bukkit.getScheduler().runTaskLater(MMOFieldBoss.getPlugin(), () -> {
-            if (spawnedBoss instanceof LivingEntity l && !l.isDead()) {
-                log.info("[applyScaling +20t] maxHealth=" + l.getMaxHealth() + " health=" + l.getHealth());
-            } else {
-                log.info("[applyScaling +20t] boss gone/dead");
+            AttributeInstance attr = l.getAttribute(Attribute.GENERIC_MAX_HEALTH);
+            if (attr != null && attr.getBaseValue() + 0.5 < targetHealth && Math.abs(attr.getBaseValue() - baseHealth) < 0.5) {
+                log.warning("[applyScaling] 스폰 1초 후 최대체력이 원복된 것을 감지, 재적용합니다. (미틱몹이 덮어쓴 것으로 추정)");
+                scaleBoss(hpMultiplier, dmgMultiplier, participantCount, false);
             }
         }, 20L);
     }
