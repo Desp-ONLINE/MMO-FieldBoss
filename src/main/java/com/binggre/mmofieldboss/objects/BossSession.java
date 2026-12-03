@@ -73,6 +73,8 @@ public class BossSession {
         PlayerFieldBoss playerFieldBoss = playerRepository.getOrCreate(player);
         PlayerJoinBoss joinBoss = playerFieldBoss.getJoin(data.getFieldBoss().getId());
         joinBoss.setNowJoinedId(data.getFieldBoss().getId());
+        // 처치 카운트는 처치 시각이 아니라 입장 가능 시점(세션 오픈 날짜) 기준으로 귀속된다.
+        joinBoss.markEnter(openedAt != null ? openedAt.toLocalDate() : null);
 
         player.teleport(dest);
 

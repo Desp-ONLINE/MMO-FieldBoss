@@ -9,6 +9,7 @@ import com.binggre.mmofieldboss.api.FieldBossSpawnEvent;
 import com.binggre.mmofieldboss.config.FieldBossConfig;
 import com.binggre.mmofieldboss.objects.player.PlayerFieldBoss;
 import com.binggre.mmofieldboss.objects.player.PlayerJoinBoss;
+import com.binggre.mmofieldboss.objects.player.WeaponDamage;
 import com.binggre.mmofieldboss.repository.FieldBossRepository;
 import com.binggre.mmofieldboss.repository.PlayerRepository;
 import com.binggre.mmomail.MMOMail;
@@ -309,6 +310,30 @@ public class FieldBossData {
         return "이(가)";
     }
 
+    private String buildWeaponAnalysisMessage(PlayerJoinBoss join) {
+        List<WeaponDamage> weapons = join.getWeaponDamagesSorted();
+        if (weapons.isEmpty()) {
+            return "";
+        }
+        double total = weapons.stream().mapToDouble(WeaponDamage::getTotalDamage).sum();
+        StringBuilder sb = new StringBuilder();
+        sb.append(HEX_GREEN).append(" 전투 분석").append(HEX_GRAY).append("  (총 ")
+                .append(HEX_WHITE).append(NumberUtil.applyComma(total))
+                .append(HEX_GRAY).append(")").append("\n");
+        int rank = 1;
+        for (WeaponDamage weapon : weapons) {
+            double share = total <= 0 ? 0 : weapon.getTotalDamage() / total * 100;
+            sb.append("   ").append(HEX_WHITE).append(rank++).append(". ")
+                    .append(weapon.getName())
+                    .append(HEX_GRAY).append(" - ")
+                    .append(HEX_RED).append(NumberUtil.applyComma(weapon.getTotalDamage()))
+                    .append(HEX_GRAY).append(String.format(" (%.1f%% | %d타 | 최대 ", share, weapon.getHits()))
+                    .append(NumberUtil.applyComma(weapon.getMaxHit())).append(")").append("\n");
+        }
+        sb.append(HEX_GOLD).append("━━━━━━━━━━━━━━━━━━━━━━━━━━").append("\n");
+        return sb.toString();
+    }
+
     private void appendItemLines(StringBuilder sb, String tag, String tagColor, List<ItemStack> items) {
         if (items == null || items.isEmpty()) {
             return;
@@ -596,6 +621,11 @@ public class FieldBossData {
             Player online = player.toPlayer();
             if (online != null && online.isOnline()) {
                 online.sendMessage(details);
+                // 무기별 전투 분석은 본인 기록만 표시 (completeJoin 에서 초기화되기 전에 보낸다)
+                String analysis = buildWeaponAnalysisMessage(player.getJoin(fieldBoss.getId()));
+                if (!analysis.isEmpty()) {
+                    online.sendMessage(analysis);
+                }
             }
         }
 

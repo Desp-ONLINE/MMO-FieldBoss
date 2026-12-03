@@ -1,0 +1,172 @@
+{
+  "id": 6,
+  "mythicMob": "마르베스",
+  "despawnMinute": 20,
+  "dailyLimit": 4,
+  "minLevel": 161,
+  "maxLevel": 200,
+  "itemStack": {
+    "slot": 30,
+    "type": "nether_wart_block",
+    "displayName": "&c필드보스: &f마르베스",
+    "lore": [
+      "&7 > &f필드보스 <#FC4A60>마<#C46B76>르<#8C8C8C>베<#FF944B>스 &f 입니다.",
+      "&7",
+      "&e&o  하루에 4번 까지 처치할 수 있습니다!"
+    ],
+    "amount": 1,
+    "customModelData": 0
+  },
+  "rewards": {
+    "NORMAL": {
+      "chanceItems": {
+        "100.0": {
+          "type": "MISCELLANEOUS",
+          "id": "필드보스_마르베스",
+          "amount": 1
+        },
+        "100.1": {
+          "type": "MISCELLANEOUS",
+          "id": "기타_베스페라열쇠",
+          "amount": 1
+        },
+        "100.2": {
+          "type": "MISCELLANEOUS",
+          "id": "기타_원초의핵",
+          "amount": 5
+        },
+        "100.3": {
+          "type": "MISCELLANEOUS",
+          "id": "기타_IDE기념주화",
+          "amount": 4
+        },
+        "100.4": {
+          "type": "MISCELLANEOUS",
+          "id": "채광_명월석",
+          "amount": 1
+        },
+        "50.0": {
+          "type": "MISCELLANEOUS",
+          "id": "기타_영혼석재료_마르베스",
+          "amount": 1
+        },
+        "10.0": {
+          "type": "MISCELLANEOUS",
+          "id": "기타_어센틱스톤_불멸",
+          "amount": 1
+        },
+        "2.0": {
+          "type": "MISCELLANEOUS",
+          "id": "기타_불안정한카탈리스트",
+          "amount": 50
+        },
+        "1.5": {
+          "type": "MISCELLANEOUS",
+          "id": "기타_태고의원석",
+          "amount": 1
+        },
+        "1.0": {
+          "type": "MISCELLANEOUS",
+          "id": "기타_융멸체조각",
+          "amount": 1
+        }
+      }
+    },
+    "BEST_DAMAGE": {
+      "chanceItems": {
+        "100.0": {
+          "type": "MISCELLANEOUS",
+          "id": "기타_영혼석재료_마르베스",
+          "amount": 1
+        },
+        "100.1": {
+          "type": "MISCELLANEOUS",
+          "id": "기타_IDE기념주화",
+          "amount": 5
+        },
+        "50.0": {
+          "type": "MISCELLANEOUS",
+          "id": "기타_어센틱스톤_불멸",
+          "amount": 1
+        },
+        "50.1": {
+          "type": "MISCELLANEOUS",
+          "id": "기타_치장코인",
+          "amount": 2
+        },
+        "35.0": {
+          "type": "MISCELLANEOUS",
+          "id": "기타_불안정한카탈리스트",
+          "amount": 12
+        }
+      }
+    },
+    "LAST_HIT": {
+      "chanceItems": {
+        "100.0": {
+          "type": "MISCELLANEOUS",
+          "id": "기타_영혼석재료_마르베스",
+          "amount": 1
+        },
+        "100.1": {
+          "type": "MISCELLANEOUS",
+          "id": "기타_IDE기념주화",
+          "amount": 5
+        },
+        "50.0": {
+          "type": "MISCELLANEOUS",
+          "id": "기타_어센틱스톤_불멸",
+          "amount": 1
+        },
+        "50.1": {
+          "type": "MISCELLANEOUS",
+          "id": "기타_치장코인",
+          "amount": 2
+        },
+        "35.0": {
+          "type": "MISCELLANEOUS",
+          "id": "기타_불안정한카탈리스트",
+          "amount": 12
+        }
+      }
+    }
+  },
+  "data": {
+    "30067": {
+      "port": 30067,
+      "location": "world:world, x:0.5, y:100.0, z:0.5, yaw:0.0, pitch:0.0",
+      "spawnHours": [
+        1,
+        5,
+        9,
+        13,
+        17,
+        21
+      ]
+    },
+    "30068": {
+      "port": 30068,
+      "location": "world:world, x:0.5, y:100.0, z:0.5, yaw:0.0, pitch:0.0",
+      "spawnHours": [
+        2,
+        6,
+        10,
+        14,
+        18,
+        22
+      ]
+    },
+    "30069": {
+      "port": 30069,
+      "location": "world:world, x:0.5, y:100.0, z:0.5, yaw:0.0, pitch:0.0",
+      "spawnHours": [
+        3,
+        7,
+        11,
+        15,
+        19,
+        23
+      ]
+    }
+  }
+}

@@ -15,9 +15,9 @@ import org.bukkit.entity.Entity;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
-import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
-import org.bukkit.event.entity.EntityDamageByEntityEvent;
+import org.swlab.idedamagesystem.api.IDEDamageEvent;
+import org.swlab.idedamagesystem.api.IDEDamageWeapon;
 
 public class EntityListener implements Listener {
 
@@ -25,14 +25,15 @@ public class EntityListener implements Listener {
     private final FieldBossRepository fieldBossRepository = MMOFieldBoss.getPlugin().getFieldBossRepository();
     private final BukkitAPIHelper mythicMobAPI = new BukkitAPIHelper();
 
-    @EventHandler(priority = EventPriority.HIGHEST)
-    public void onDamage(EntityDamageByEntityEvent event) {
-        Entity e1 = event.getDamager();
-        if (!(e1 instanceof Player player)) {
+    // idedamage 공격이 실제로 들어갔을 때만 호출됨 (최종 데미지, 방어력 적용 전)
+    @EventHandler
+    public void onDamage(IDEDamageEvent event) {
+        Player player = event.getAttacker();
+        if (player == null) {
             return;
         }
 
-        FieldBoss fieldBoss = resolveFieldBoss(event.getEntity());
+        FieldBoss fieldBoss = resolveFieldBoss(event.getVictim());
         if (fieldBoss == null) {
             return;
         }
@@ -46,7 +47,8 @@ public class EntityListener implements Listener {
         PlayerFieldBoss playerFieldBoss = playerRepository.getOrCreate(player);
         PlayerJoinBoss playerJoinBoss = playerFieldBoss.getJoin(fieldBoss.getId());
         playerJoinBoss.setNowJoinedId(fieldBoss.getId());
-        playerJoinBoss.addDamage(event.getDamage());
+        IDEDamageWeapon weapon = event.getWeapon();
+        playerJoinBoss.addDamage(event.getDamage(), weapon.key(), weapon.name());
     }
 
     @EventHandler

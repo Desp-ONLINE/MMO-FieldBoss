@@ -98,7 +98,11 @@ public class EnterArgument implements CommandArgument {
         BossSession session = data.getSession();
         PlayerFieldBoss pf = MMOFieldBoss.getPlugin().getPlayerRepository().getOrCreate(player);
         PlayerJoinBoss join = pf.getJoin(fieldBoss.getId());
-        if (join.isDailyLimitReached(fieldBoss)) {
+        // 하루 제한은 입장 가능 시점(세션 오픈 날짜) 기준으로 체크한다.
+        java.time.LocalDate baseDate = session.getOpenedAt() != null
+                ? session.getOpenedAt().toLocalDate()
+                : java.time.LocalDate.now();
+        if (join.isDailyLimitReached(fieldBoss, baseDate)) {
             player.sendMessage("§c오늘은 이 필드보스를 모두 처치하셨습니다. §7(자정에 초기화)");
             return false;
         }
